@@ -196,12 +196,25 @@ function videotheque() {
     lists: read('videotheque.lists', {}), activeList: '', shared: null,
     selected: null, drawer: false, newList: '', toast: '',
 
-
     async init() {
   try {
     const r = await fetch('films.json', { cache: 'no-cache' });
     if (!r.ok) throw new Error('films.json introuvable (erreur ' + r.status + ')');
-    this.films = await r.json();
+    const data = await r.json();
+    const seen = new Set();
+    this.films = data
+      .filter(f => f && f.id != null && !seen.has(f.id) && seen.add(f.id))
+      .map(f => ({
+        ...f,
+        titre: f.titre || '',
+        annee: f.annee || 0,
+        realisateur: f.realisateur || '',
+        synopsis: f.synopsis || '',
+        pays: f.pays || [],
+        genres: f.genres || [],
+        acteurs: f.acteurs || [],
+      }));
+    this.say(this.films.length + ' films chargés');
   } catch (e) {
     this.say('Erreur de chargement : ' + e.message);
     console.error(e);
@@ -209,6 +222,7 @@ function videotheque() {
   this.readHash();
   window.addEventListener('hashchange', () => this.readHash());
 },
+
 
     // ---------- Données dérivées ----------
     country(code) { try { return regions.of(code) } catch { return code } },
