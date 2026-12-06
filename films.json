@@ -10540,29 +10540,6 @@
     "affiche": "https://image.tmdb.org/t/p/w500/dCdMqPnhSnVOPnebN8gzHwZYUkG.jpg"
   },
   {
-    "id": 225633,
-    "titre": "The Ocean's 11 Story",
-    "annee": 2001,
-    "realisateur": "",
-    "pays": [
-      "US"
-    ],
-    "acteurs": [
-      "Frank Sinatra",
-      "Dean Martin",
-      "Sammy Davis Jr.",
-      "Carlos Larkin"
-    ],
-    "duree": 50,
-    "genres": [
-      "Documentaire"
-    ],
-    "note": 6.8,
-    "maNote": null,
-    "synopsis": "",
-    "affiche": "https://image.tmdb.org/t/p/w500/2EolrpnzOgviRzNfo9bqi9A19wl.jpg"
-  },
-  {
     "id": 670,
     "titre": "Old Boy",
     "annee": 2003,
@@ -11126,31 +11103,6 @@
     "maNote": null,
     "synopsis": "John McClane, un policier de New York, tente de sauver sa femme Holly Gennaro et un groupe d'autres personnes prises en otage par le terroriste allemand Hans Gruber lors d'une fête de Noël au Nakatomi Plaza de Los Angeles.",
     "affiche": "https://image.tmdb.org/t/p/w500/1nOVVjbf8ucbeLmIlK5D2kCQQST.jpg"
-  },
-  {
-    "id": 533642,
-    "titre": "Child's Play : La Poupée du mal",
-    "annee": 2019,
-    "realisateur": "Lars Klevberg",
-    "pays": [
-      "CA",
-      "US"
-    ],
-    "acteurs": [
-      "Gabriel Bateman",
-      "Aubrey Plaza",
-      "Mark Hamill",
-      "Brian Tyree Henry"
-    ],
-    "duree": 90,
-    "genres": [
-      "Horreur",
-      "Science-Fiction"
-    ],
-    "note": 6.0,
-    "maNote": null,
-    "synopsis": "Une mère offre une poupée à son fils pour son anniversaire. Elle ignore que ce jouet est défectueux et que son système de programmation a été piraté afin qu'il n'ait aucune limite en matière de violence.",
-    "affiche": "https://image.tmdb.org/t/p/w500/AcwEgWituKjTf8dCmHqSpoo6gyL.jpg"
   },
   {
     "id": 10227,
