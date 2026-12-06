@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma vidéothèque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+<script>
+  tailwind.config = { theme: { extend: {
+    colors: { ink: '#0e1a24', panel: '#16293a', line: '#2a4660', paper: '#f1efe8', mute: '#9db0c2', accent: '#8aa4ff', gold: '#f3c76b' },
+    fontFamily: { display: ['"Bricolage Grotesque"', 'sans-serif'], sans: ['"Instrument Sans"', 'system-ui', 'sans-serif'] }
+  } } }
+</script>
+<style>
+  [x-cloak]{display:none!important}
+  body{background:#0e1a24;color:#f1efe8}
+  .poster{aspect-ratio:2/3}
+  .no-poster{background:repeating-linear-gradient(135deg,#16293a 0 10px,#1b3248 10px 20px)}
+  select,input{color-scheme:dark}
+  :focus-visible{outline:2px solid #8aa4ff;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="font-sans min-h-screen" x-data="videotheque()" x-init="init()" x-cloak>
+
+<!-- En-tête -->
+<header class="sticky top-0 z-30 border-b border-line bg-ink/90 backdrop-blur">
+  <div class="mx-auto max-w-7xl px-4 py-3 flex flex-wrap items-center gap-3">
+    <h1 class="font-display text-2xl font-bold tracking-tight mr-auto">Ma vidéothèque</h1>
+    <input type="search" x-model="q" placeholder="Titre, réalisateur, acteur…" aria-label="Rechercher"
+      class="w-full sm:w-72 rounded-lg bg-panel border border-line px-3 py-2 text-sm placeholder:text-mute">
+    <button @click="drawer=true" class="rounded-lg bg-accent text-ink font-semibold px-4 py-2 text-sm">
+      Mes listes <span class="opacity-70" x-text="'(' + Object.keys(lists).length + ')'"></span>
+    </button>
+  </div>
+</header>
+
+<main class="mx-auto max-w-7xl px-4 py-6">
+
+  <!-- Bandeau liste active / partagée -->
+  <template x-if="shared">
+    <div class="mb-5 rounded-xl border border-accent/50 bg-panel p-4 flex flex-wrap items-center gap-3">
+      <p class="mr-auto">Liste partagée : <strong x-text="shared.n"></strong> · <span x-text="shared.f.length"></span> films</p>
+      <button @click="saveShared()" class="rounded-lg bg-accent text-ink font-semibold px-3 py-1.5 text-sm">Enregistrer dans mes listes</button>
+      <button @click="closeView()" class="rounded-lg border border-line px-3 py-1.5 text-sm">Voir toute la vidéothèque</button>
+    </div>
+  </template>
+  <template x-if="!shared && activeList">
+    <div class="mb-5 rounded-xl border border-line bg-panel p-4 flex flex-wrap items-center gap-3">
+      <p class="mr-auto">Liste : <strong x-text="activeList"></strong> · <span x-text="lists[activeList]?.length || 0"></span> films</p>
+      <button @click="share(activeList)" class="rounded-lg bg-accent text-ink font-semibold px-3 py-1.5 text-sm">Copier le lien de partage</button>
+      <button @click="closeView()" class="rounded-lg border border-line px-3 py-1.5 text-sm">Voir toute la vidéothèque</button>
+    </div>
+  </template>
+
+  <!-- Filtres -->
+  <section class="mb-6 grid grid-cols-2 md:grid-cols-5 gap-3" aria-label="Filtres">
+    <label class="text-sm text-mute">Origine
+      <select x-model="origin" class="mt-1 w-full rounded-lg bg-panel border border-line px-3 py-2 text-paper">
+        <option value="">Toutes</option>
+        <template x-for="c in origins" :key="c"><option :value="c" x-text="country(c)"></option></template>
+      </select>
+    </label>
+    <label class="text-sm text-mute">Décennie
+      <select x-model="decade" class="mt-1 w-full rounded-lg bg-panel border border-line px-3 py-2 text-paper">
+        <option value="">Toutes</option>
+        <template x-for="d in decades" :key="d"><option :value="d" x-text="d + 's'"></option></template>
+      </select>
+    </label>
+    <label class="text-sm text-mute">Style
+      <select x-model="genre" class="mt-1 w-full rounded-lg bg-panel border border-line px-3 py-2 text-paper">
+        <option value="">Tous</option>
+        <template x-for="g in genres" :key="g"><option :value="g" x-text="g"></option></template>
+      </select>
+    </label>
+    <label class="text-sm text-mute">Trier par
+      <select x-model="sort" class="mt-1 w-full rounded-lg bg-panel border border-line px-3 py-2 text-paper">
+        <option value="titre">Titre</option>
+        <option value="annee">Année (récent d'abord)</option>
+        <option value="maNote">Ma note</option>
+        <option value="note">Note TMDB</option>
+      </select>
+    </label>
+    <div class="flex items-end justify-between md:justify-end gap-3 text-sm text-mute col-span-2 md:col-span-1">
+      <span><strong class="text-paper" x-text="filtered.length"></strong> film<span x-show="filtered.length>1">s</span></span>
+      <button @click="reset()" class="underline underline-offset-4 hover:text-paper">Réinitialiser</button>
+    </div>
+  </section>
+
+  <!-- Grille -->
+  <section class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+    <template x-for="f in filtered" :key="f.id">
+      <button @click="selected=f" class="group flex flex-col text-left">
+        <div class="poster w-full shrink-0 overflow-hidden rounded-lg bg-panel ring-1 ring-line group-hover:ring-accent transition">
+          <template x-if="f.affiche"><img :src="f.affiche" :alt="'Affiche de ' + f.titre" loading="lazy" class="h-full w-full object-cover"></template>
+          <template x-if="!f.affiche"><div class="no-poster h-full w-full flex items-center justify-center p-3 text-center font-display text-lg" x-text="f.titre"></div></template>
+        </div>
+        <p class="mt-2 min-h-[2.5em] line-clamp-2 font-medium leading-tight" :title="f.titre" x-text="f.titre"></p>
+        <p class="w-full truncate text-sm text-mute" :title="f.pays.map(country).join(', ')"><span x-text="f.annee"></span> · <span x-text="f.pays.map(country).join(', ')"></span></p>
+        <p class="mt-auto pt-0.5 text-sm">
+          <span class="text-gold" x-show="f.note">★ <span x-text="f.note"></span></span>
+          <span class="text-accent ml-2" x-show="f.maNote!=null">Moi <span x-text="f.maNote"></span>/10</span>
+        </p>
+      </button>
+    </template>
+  </section>
+  <p x-show="!filtered.length" class="py-20 text-center text-mute">Aucun film ne correspond. Élargis les filtres ou <button class="underline" @click="reset()">réinitialise-les</button>.</p>
+</main>
+
+<!-- Fiche film -->
+<div x-show="selected" x-transition.opacity class="fixed inset-0 z-40 bg-black/70 p-4 overflow-y-auto" @click.self="selected=null" @keydown.escape.window="selected=null; drawer=false">
+  <template x-if="selected">
+    <article class="mx-auto my-6 max-w-3xl rounded-2xl bg-panel border border-line overflow-hidden grid md:grid-cols-[240px_1fr]">
+      <div class="poster bg-ink">
+        <template x-if="selected.affiche"><img :src="selected.affiche" :alt="'Affiche de ' + selected.titre" class="h-full w-full object-cover"></template>
+        <template x-if="!selected.affiche"><div class="no-poster h-full w-full flex items-center justify-center p-4 text-center font-display text-xl" x-text="selected.titre"></div></template>
+      </div>
+      <div class="p-6">
+        <div class="flex items-start gap-3">
+          <h2 class="font-display text-3xl font-bold leading-tight mr-auto" x-text="selected.titre"></h2>
+          <button @click="selected=null" class="rounded-lg border border-line px-2.5 py-1 text-sm" aria-label="Fermer">Fermer</button>
+        </div>
+        <p class="mt-1 text-mute"><span x-text="selected.annee"></span> · <span x-text="duration(selected.duree)"></span> · <span x-text="selected.genres.join(', ')"></span></p>
+        <dl class="mt-4 grid grid-cols-[110px_1fr] gap-y-2 text-sm">
+          <dt class="text-mute">Réalisateur</dt>
+          <dd>
+            <template x-for="(n, i) in people(selected.realisateur)" :key="n">
+              <span><button type="button" @click="searchFor(n)" :title="'Chercher « ' + n + ' » dans la vidéothèque'" class="text-left underline decoration-dotted underline-offset-4 hover:text-accent" x-text="n"></button><span x-show="i < people(selected.realisateur).length - 1">, </span></span>
+            </template>
+            <span x-show="!people(selected.realisateur).length">—</span>
+          </dd>
+          <dt class="text-mute">Origine</dt><dd x-text="selected.pays.map(country).join(', ')"></dd>
+          <dt class="text-mute">Avec</dt>
+          <dd>
+            <template x-for="(n, i) in people(selected.acteurs)" :key="n">
+              <span><button type="button" @click="searchFor(n)" :title="'Chercher « ' + n + ' » dans la vidéothèque'" class="text-left underline decoration-dotted underline-offset-4 hover:text-accent" x-text="n"></button><span x-show="i < people(selected.acteurs).length - 1">, </span></span>
+            </template>
+            <span x-show="!people(selected.acteurs).length">—</span>
+          </dd>
+          <dt class="text-mute">Note TMDB</dt><dd class="text-gold" x-text="selected.note ? '★ ' + selected.note + ' / 10' : '—'"></dd>
+          <dt class="text-mute">Ma note</dt><dd class="text-accent" x-text="selected.maNote!=null ? selected.maNote + ' / 10' : '—'"></dd>
+        </dl>
+        <p class="mt-4 leading-relaxed" x-text="selected.synopsis"></p>
+
+        <div class="mt-6 border-t border-line pt-4">
+          <p class="text-sm text-mute mb-2">Ajouter à une liste</p>
+          <div class="flex flex-wrap gap-2">
+            <template x-for="name in Object.keys(lists)" :key="name">
+              <button @click="toggle(name, selected.id)"
+                :class="has(name, selected.id) ? 'bg-accent text-ink border-accent' : 'border-line hover:border-accent'"
+                class="rounded-full border px-3 py-1 text-sm">
+                <span x-text="(has(name, selected.id) ? '✓ ' : '+ ') + name"></span>
+              </button>
+            </template>
+            <button @click="drawer=true" class="rounded-full border border-dashed border-line px-3 py-1 text-sm text-mute">Nouvelle liste</button>
+          </div>
+        </div>
+      </div>
+    </article>
+  </template>
+</div>
+
+<!-- Tiroir des listes -->
+<div x-show="drawer" class="fixed inset-0 z-50" @click.self="drawer=false">
+  <div class="absolute inset-0 bg-black/60" @click="drawer=false"></div>
+  <aside x-show="drawer" x-transition:enter="transition duration-200" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+    class="absolute right-0 top-0 h-full w-full max-w-sm bg-panel border-l border-line p-5 overflow-y-auto">
+    <div class="flex items-center mb-4">
+      <h2 class="font-display text-xl font-bold mr-auto">Mes listes</h2>
+      <button @click="drawer=false" class="rounded-lg border border-line px-2.5 py-1 text-sm">Fermer</button>
+    </div>
+    <div class="flex gap-2 mb-5">
+      <input x-model="newList" @keydown.enter="createList()" placeholder="Nom de la nouvelle liste"
+        class="flex-1 rounded-lg bg-ink border border-line px-3 py-2 text-sm">
+      <button @click="createList()" class="rounded-lg bg-accent text-ink font-semibold px-3 text-sm">Créer</button>
+    </div>
+    <p x-show="!Object.keys(lists).length" class="text-mute text-sm">Aucune liste pour l'instant. Crée-en une, puis ajoute des films depuis leur fiche.</p>
+    <ul class="space-y-3">
+      <template x-for="name in Object.keys(lists)" :key="name">
+        <li class="rounded-xl border border-line bg-ink p-3">
+          <p class="font-medium" x-text="name"></p>
+          <p class="text-sm text-mute mb-2"><span x-text="lists[name].length"></span> film(s)</p>
+          <div class="flex flex-wrap gap-2 text-sm">
+            <button @click="openList(name)" class="rounded-lg bg-accent text-ink font-semibold px-3 py-1">Afficher</button>
+            <button @click="share(name)" class="rounded-lg border border-line px-3 py-1">Partager</button>
+            <button @click="removeList(name)" class="rounded-lg border border-line px-3 py-1 text-mute hover:text-paper">Supprimer</button>
+          </div>
+        </li>
+      </template>
+    </ul>
+  </aside>
+</div>
+
+<!-- Message -->
+<div x-show="toast" x-transition.opacity class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] rounded-lg bg-paper text-ink px-4 py-2 text-sm font-medium" role="status" x-text="toast"></div>
+
+<script>
+function videotheque() {
+  const regions = new Intl.DisplayNames(['fr'], { type: 'region' });
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+
+  return {
+    films: [], q: '', origin: '', decade: '', genre: '', sort: 'titre',
+    lists: read('videotheque.lists', {}), activeList: '', shared: null,
+    selected: null, drawer: false, newList: '', toast: '',
+
+    async init() {
+      try {
+        const r = await fetch('films.json', { cache: 'no-cache' });
+        if (!r.ok) throw new Error('films.json introuvable (erreur ' + r.status + ')');
+        const seen = new Set();
+        this.films = (await r.json()).map(f => ({
+          id: f.id ?? f.id_tmdb,
+          titre: f.titre ?? f.titre_officiel ?? f.titre_recherche ?? '',
+          annee: Number(f.annee) || 0,
+          realisateur: f.realisateur ?? '',
+          pays: f.pays ?? [],
+          acteurs: f.acteurs ?? [],
+          duree: f.duree ?? null,
+          genres: f.genres ?? [],
+          note: f.note ?? (f.note_tmdb ? Math.round(f.note_tmdb * 10) / 10 : null),
+          maNote: f.maNote ?? f.ma_note ?? null,
+          synopsis: f.synopsis ?? '',
+          affiche: f.affiche ?? f.affiche_url ?? null,
+        })).filter(f => f.id != null && !seen.has(f.id) && seen.add(f.id));
+      } catch (e) { this.say('Erreur de chargement : ' + e.message); console.error(e); }
+      this.readHash();
+      window.addEventListener('hashchange', () => this.readHash());
+    },
+
+    // ---------- Données dérivées ----------
+    country(code) { try { return regions.of(code) } catch { return code } },
+    duration(m) { return m ? Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') : '—' },
+    get origins() { return [...new Set(this.films.flatMap(f => f.pays))].sort((a, b) => this.country(a).localeCompare(this.country(b), 'fr')) },
+    get decades() { return [...new Set(this.films.map(f => Math.floor(f.annee / 10) * 10))].sort() },
+    get genres() { return [...new Set(this.films.flatMap(f => f.genres))].sort((a, b) => a.localeCompare(b, 'fr')) },
+    get source() {
+      const ids = this.shared ? this.shared.f : this.activeList ? this.lists[this.activeList] : null;
+      return ids ? this.films.filter(f => ids.includes(f.id)) : this.films;
+    },
+    get filtered() {
+      const q = this.q.trim().toLowerCase();
+      const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const nq = norm(q);
+      const out = this.source.filter(f =>
+        (!this.origin || f.pays.includes(this.origin)) &&
+        (!this.decade || Math.floor(f.annee / 10) * 10 === Number(this.decade)) &&
+        (!this.genre || f.genres.includes(this.genre)) &&
+        (!nq || norm([f.titre, f.realisateur, ...f.acteurs].join(' ')).includes(nq)));
+      const by = {
+        titre: (a, b) => a.titre.localeCompare(b.titre, 'fr'),
+        annee: (a, b) => b.annee - a.annee,
+        maNote: (a, b) => (b.maNote ?? -1) - (a.maNote ?? -1),
+        note: (a, b) => (b.note ?? -1) - (a.note ?? -1),
+      };
+      return out.sort(by[this.sort]);
+    },
+    reset() { this.q = this.origin = this.decade = this.genre = ''; },
+    people(v) { return Array.isArray(v) ? v.filter(Boolean) : String(v || '').split(',').map(x => x.trim()).filter(Boolean); },
+    // Clic sur un réalisateur / acteur : recherche dans TOUTE la vidéothèque
+    searchFor(name) {
+      this.closeView();                       // quitte une liste ou un partage éventuel
+      this.origin = this.decade = this.genre = '';
+      this.q = name;
+      this.selected = null;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+
+    // ---------- Listes ----------
+    persist() { try { localStorage.setItem('videotheque.lists', JSON.stringify(this.lists)) } catch {} },
+    has(name, id) { return this.lists[name]?.includes(id) },
+    toggle(name, id) {
+      const l = this.lists[name] || [];
+      this.lists[name] = l.includes(id) ? l.filter(x => x !== id) : [...l, id];
+      this.persist();
+    },
+    createList() {
+      const n = this.newList.trim();
+      if (!n) return;
+      if (this.lists[n]) return this.say('Cette liste existe déjà');
+      this.lists[n] = []; this.newList = ''; this.persist();
+      this.say('Liste « ' + n + ' » créée');
+    },
+    removeList(name) {
+      if (!confirm('Supprimer la liste « ' + name + ' » ?')) return;
+      delete this.lists[name]; this.lists = { ...this.lists };
+      if (this.activeList === name) this.activeList = '';
+      this.persist();
+    },
+    openList(name) { this.shared = null; this.activeList = name; this.drawer = false; history.replaceState(null, '', location.pathname); },
+    closeView() { this.shared = null; this.activeList = ''; history.replaceState(null, '', location.pathname); },
+
+    // ---------- Partage par lien (la liste est dans l'URL) ----------
+    async share(name) {
+      const payload = JSON.stringify({ n: name, f: this.lists[name] || [] });
+      const b64 = btoa(unescape(encodeURIComponent(payload)));
+      const url = location.origin + location.pathname + '#share=' + encodeURIComponent(b64);
+      try { await navigator.clipboard.writeText(url); this.say('Lien copié dans le presse-papiers'); }
+      catch { prompt('Copie ce lien :', url); }
+    },
+    readHash() {
+      const m = location.hash.match(/^#share=(.+)$/);
+      if (!m) return;
+      try {
+        const d = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+        if (typeof d.n === 'string' && Array.isArray(d.f)) { this.shared = d; this.activeList = ''; }
+      } catch { this.say('Lien de partage invalide'); }
+    },
+    saveShared() {
+      let n = this.shared.n;
+      while (this.lists[n]) n += ' (copie)';
+      this.lists[n] = [...this.shared.f]; this.persist();
+      this.say('Liste enregistrée sous « ' + n + ' »');
+    },
+
+    say(t) { this.toast = t; clearTimeout(this._t); this._t = setTimeout(() => this.toast = '', 2500); },
+  };
+}
+</script>
+</body>
+</html>
