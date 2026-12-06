@@ -3565,23 +3565,6 @@
     "affiche": "https://image.tmdb.org/t/p/w500/3fDI4D5rWefyUs7kLcvyafwBEmZ.jpg"
   },
   {
-    "id": 209025,
-    "titre": "Spartacus: Gladiator War",
-    "annee": 2005,
-    "realisateur": "Dan Oliver",
-    "pays": [],
-    "acteurs": [],
-    "duree": null,
-    "genres": [
-      "Documentaire",
-      "Drame"
-    ],
-    "note": 10.0,
-    "maNote": null,
-    "synopsis": "",
-    "affiche": "https://image.tmdb.org/t/p/w500/vEpiXfysFE104jPKtw8jEJW1vun.jpg"
-  },
-  {
     "id": 210577,
     "titre": "Gone Girl",
     "annee": 2014,
@@ -4032,24 +4015,6 @@
     "maNote": null,
     "synopsis": "Dom Cobb est un voleur expérimenté, le meilleur dans l'art dangereux de l'extraction, voler les secrets les plus intimes enfouis au plus profond du subconscient durant une phase de rêve, lorsque l'esprit est le plus vulnérable. Les capacités de Cobb ont fait des envieux dans le monde tourmenté de l'espionnage industriel alors qu'il devient fugitif en perdant tout ce qu'il a un jour aimé. Une chance de se racheter lui est alors offerte. Une ultime mission grâce à laquelle il pourrait retrouver sa vie passée mais uniquement s'il parvient à accomplir l'impossible inception.",
     "affiche": "https://image.tmdb.org/t/p/w500/aej3LRUga5rhgkmRP6XMFw3ejbl.jpg"
-  },
-  {
-    "id": 269416,
-    "titre": "Incognito - Leverkusener Jazztage",
-    "annee": 2008,
-    "realisateur": "",
-    "pays": [
-      "DE"
-    ],
-    "acteurs": [],
-    "duree": 73,
-    "genres": [
-      "Musique"
-    ],
-    "note": null,
-    "maNote": null,
-    "synopsis": "",
-    "affiche": null
   },
   {
     "id": 16869,
